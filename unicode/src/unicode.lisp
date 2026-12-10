@@ -137,8 +137,26 @@
 
   ;; UCD/DerivedCoreProperties.txt
   ;; =============================
-  (:export #:xid-start #:xid-start?
-           #:xid-continue #:xid-continue?)
+  (:export #:alphabetic
+           #:case-ignorable
+           #:cased
+           #:changes-when-casefolded
+           #:changes-when-casemapped
+           #:changes-when-lowercased
+           #:changes-when-titlecased
+           #:changes-when-uppercased
+           #:default-ignorable-code-point
+           #:grapheme-base
+           #:grapheme-extend
+           #:grapheme-link
+           #:id-continue
+           #:id-start
+           #:incb
+           #:lowercase
+           #:math
+           #:uppercase
+           #:xid-continue
+           #:xid-start)
   
   ;; UCD/HangulSyllableType.txt
   ;; ===================

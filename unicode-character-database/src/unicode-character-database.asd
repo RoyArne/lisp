@@ -19,6 +19,7 @@
                              (:file "unicodedata")
                              (:file "proplist")
                              (:file "hangulsyllabletype")
+                             (:file "derivedcoreproperties")
                              (:file "normalizationtest")))
                
                (:file "commonlisp")))
