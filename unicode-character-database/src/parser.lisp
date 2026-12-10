@@ -2,40 +2,108 @@
 (defpackage #:unicode-character-database.parser
   (:use #:common-lisp
         #:unicode-character-database)
-
+  
   (:local-nicknames (#:files #:unicode-character-database.files)
                     (#:code-point #:unicode.code-point)
                     (#:utf-8 #:unicode.utf-8)
                     (#:table #:unicode.table)
                     (#:vector #:system.sequence.vector))
 
+  (:export #:lookup-data
+           #:filespec-of
+           #:field-names-of
+           #:field-number
+           #:field
+           #:distinct-values
+           #:data-part
+           #:data-lines
+           #:filter-lines
+           #:sort-lines)
+
+  (:export #:write-property-tables
+           #:write-property-maps
+           #:write-code-point-maps
+           #:write-string-maps)
+
+  (:export #:define-source
+           #:code-point-field)
+
   (:export #:parse-code-point
            #:parse-range
            #:parse-sequence
            #:parse-code-point-field
-           #:code-point-field-to-octets)
-
-  (:export #:code-point-field=
-           #:code-point-field<
-           #:code-point-field>)
-
-  (:export #:parse-symbol-name
+           #:parse-symbol-name
            #:parse-keyword
-           #:parse-symbol
-           #:equals-symbol?)
-
-  (:export #:with-nth-field
-           #:when-nth-field
-           #:with-nth-fields)
-
-  (:export #:filter-lines
-           #:distinct-field-values
-           #:read-database-stream
-           #:load-database-file
-           #:defloader
-           #:remove-loaded-file))
+           #:parse-symbol)
+  
+  (:export #:code-point-field-to-octets
+           #:code-point-field=
+           #:code-point-field<
+           #:code-point-field>))
 
 (in-package #:unicode-character-database.parser)
+
+;;; ============================================================================
+;;; The UNICODE-CHARACTER-DATA Class
+;;; ============================================================================
+
+(defgeneric filespec-of (unicode-character-data))
+(defgeneric field-names-of (unicode-character-data))
+(defgeneric parser-function-of (unicode-character-data))
+(defgeneric data-parts-of (unicode-character-data))
+
+(defclass unicode-character-data ()
+  ((filespec :reader filespec-of
+             :initarg :filespec
+             :initform ""
+             :type string)
+   (field-names :reader field-names-of
+                :initarg :field-names
+                :initform '()
+                :type list)
+   (parser-function :reader parser-function-of
+                    :initarg :parser-function
+                    :initform 'identity
+                    :type (or symbol function))
+   (preprocessor-function :reader preprocessor-function-of
+                          :initarg :preprocessor-function
+                          :initform 'identity
+                          :type (or symbol function))
+   (data-parts :reader data-parts-of
+               :initarg :data-parts
+               :initform '()
+               :type list))
+  (:documentation
+   "The UNICODE-CHARACTER-DATA class defines how a file in the Unicode Character
+Database is processed and stored.
+
+Instances are created by the DEFINE-SOURCE macro and stored in the
+*UNICODE-CHARACTER-DATA* hash-table using its FILESPEC slot as a key.
+
+The FILESPEC slot is a FILESPEC suitable for passing to FILES:INPUT-PATHNAME.
+
+FIELD-NAMES hold a list of names (symbols) for the fields in this data
+file. The first field is always named CODE-POINT-FIELD.
+
+PARSER-FUNCTION is a function that accepts a list of fields as its argument,
+and returns a list of fields as its result. The initial code point field is
+never included in the argument.
+
+PREPROCESSOR-FUNCTION is a function that accepts a list of lines as its
+argument, and returns a list of lines. Each line is a list of fields,
+including the code point field, and it is applied before the PARSER-FUNCTION.
+
+DATA-PARTS is a association list of parts, where each part is a list where
+the first element is the part number. Remaining elements are the lines of that
+part."))
+
+(defmethod print-object ((data unicode-character-data) stream)
+  (print-unreadable-object (data stream :type t)
+    (with-slots (filespec data-parts) data
+      (format stream "~S ~S"
+              filespec
+              (loop for part in data-parts
+                    summing (length (rest part)))))))
 
 ;;; ============================================================================
 ;;; Code Point Fields
@@ -55,24 +123,33 @@
 ;;;
 ;;;   example: "0032 00F5 01A9 1166 BD022".
 
-
 (deftype code-point-field ()
   `(or code-point:code-point code-point:range list))
 
 (declaim (ftype (function (t)
                           boolean)
-                code-point-field?))
+                code-point-field?)
+
+         (ftype (function (list)
+                          code-point-field)
+                code-point-field))
 
 (defun code-point-field? (object)
   (typecase object
     (code-point:code-point t)
     (code-point:range t)
     (list (every (lambda (elt) (typep elt 'code-point:code-point)) object))))
-      
+
+(defun code-point-field (line)
+  (first line))
+
 
 ;;; ============================================================================
 ;;; Parsing Code Point Fields
 ;;; ============================================================================
+;;;
+;;; The PARSE-CODE-POINT-FIELD function is used to parse the first field of
+;;; every file in the Unicode Character Database.
 
 (declaim (ftype (function (string &optional vector:index vector:end-index)
                           code-point:code-point)
@@ -109,10 +186,9 @@
 
 (defun parse-sequence (field)
   "Parse FIELD as a list of space separated hexadecimal numbers."
-  (sort (map 'list
-             #'parse-code-point
-             (split-sequence:split-sequence #\Space field :test #'char= :remove-empty-subseqs t))
-        <))
+  (map 'list
+       #'parse-code-point
+       (split-sequence:split-sequence #\Space field :test #'char= :remove-empty-subseqs t)))
 
 (defun parse-code-point-field (field)
   "Returns either a single code-point, a range, or a list of code-points."
@@ -142,6 +218,13 @@
 ;;; ============================================================================
 ;;; Comparing Code Point Fields
 ;;; ============================================================================
+;;;
+;;; The CODE-POINT-FIELD< function ensures that our data is sorted by code
+;;; point field in ascending order. Our tables (from the #:unicode.table
+;;; package) requires that we build them from lowest to highest code point, or
+;;; our lookup functions will produce wrong results.
+;;;
+;;; The other comparison functions are provided for completeness. 
 
 (declaim (ftype (function (list)
                           code-point:code-point)
@@ -159,7 +242,6 @@
 
 (defun sequence-end (field)
   (first (last field)))
-
 
 (defun code-point-field= (field1 field2)
   "True if field1 is less than field2."
@@ -217,7 +299,7 @@
 
 
 ;;; ============================================================================
-;;; Symbol Fields
+;;; Parsing Symbol Fields
 ;;; ============================================================================
 
 (defun parse-symbol-name (field)
@@ -231,6 +313,8 @@ hyphens ('-'), converting the result to upper case."
 
 (defun parse-symbol (field &optional (package *package*))
   "Parse field as a symbol."
+  ;; FIXME: Do we want to use find-symbol? and signal an error if it is not
+  ;;        there?
   (intern (parse-symbol-name field) package))
 
 (defun equals-symbol? (symbol field)
@@ -240,170 +324,471 @@ parse-symbol-name."
 
 
 ;;; ============================================================================
-;;; Database Lines
+;;; Reading Database Files
 ;;; ============================================================================
 ;;;
-;;; · each database line deals with one code point.
+;;; Our data files may have comments and empty lines, and they may be split
+;;; into multiple parts by lines with an '@partN' statement.
 ;;;
-;;; · each line has a number of fields, optionally followed by a comment.
+;;; Apart from the above, every line consists of a code point field followed
+;;; by a number of other fields. There may be a comment following the fields.
 ;;;
-;;; · fields are separated by ";" (which does not appear inside fields).
-;;;
-;;; · comments begin with "#" (which does not appear inside fields).
-;;;
-;;; · the first field is usually a code point (or range/sequence of code
-;;;   points).
+;;; The LOAD-UNICODE-CHARACTER-DATA accepts a UNICODE-CHARACTER-DATA instance,
+;;; reads the file specified by the FILESPEC slot, applying and preprocessor
+;;; and parser functions defined, before filling in the DATA-PARTS slot.
 
-(defun trim-spaces (field)
-  (string-trim '(#\Space) field))
+(defun trim-spaces (text-field)
+  "Remove any space characters at the beginning and end of TEXT-FIELD."
+  (string-trim '(#\Space) text-field))
 
 (defun strip-comment (line)
-  (first (split-sequence:split-sequence #\# line :test #'char=)))
+  "Remove any comment from the end of LINE. The return value has spaces
+removed from the beginning and end."
+  (trim-spaces (first (split-sequence:split-sequence #\# line :test 'char=))))
 
-(defun fieldsp (fields)
-  "Returns true if the fields list is an actual list of fields.
+(defun split-fields (line)
+  "Return a list of fields. Each field is either a string, or NIL. Zero length
+strings are substituted by NIL."
+  (loop for text-field in (mapcar 'trim-spaces (split-sequence:split-sequence #\; (strip-comment line) :test 'char=))
+        collect (unless (zerop (length text-field))
+                  text-field)))
 
-Returns nil if there is zero fields in the list, or only one field that begins
-with the '@' character."
-  (or (> (length fields) 1)
-      (and (plusp (length (first fields)))
-           (char/= #\@ (char (first fields) 0)))))
+(defun @part? (line)
+  "True if LINE begins with the string '@part'."
+  (and (stringp line)
+       (>= (length line) (length "@part"))
+       (string-equal line "@part" :end1 (length "@part"))))
 
-(defun fields (line)
-  "Return a list of fields."
-  (map 'list #'trim-spaces (split-sequence:split-sequence #\; (strip-comment line) :test #'char=)))
+(defun unknown-@-option? (line)
+  "True if LINE begins with an '@' character."
+  (and (stringp line)
+       (>= (length line) (length "@"))
+       (char= #\@ (char line 0))))
 
-(defun @linep (line)
-  (when (< 0 (length line))
-    (char= #\@ (char line 0))))
+(defun read-line-ignoring-empty-lines (stream)
+  "Return the first non-empty line from STREAM. The returned line is stripped for
+comments and any spaces at the beginning and end. Lines containing only
+comments are considered empty. Signals an error on end of file."
+  (loop for line = (strip-comment (read-line stream))
+        while (zerop (length line))
+        finally (return line)))
+
+(defun read-data-line (stream &optional (eof-error? t) eof-value)
+  "Read one text line from STREAM and return one of the following values:
+
+· the supplied eof-value if we hit end of file without reading any line.
+
+· a list of fields. The first field is a code point field. Remaining fields
+  are either strings, or the value NIL for a zero length field.
+
+· a string describing an @ option, for example '@part1'."
+  (handler-case
+      (let ((line (read-line-ignoring-empty-lines stream)))
+        (cond
+          ((@part? line)
+           line)
+          ((unknown-@-option? line)
+           (error "There is an unknown @ option in the line~%  ~S." line))
+          (t
+           (let ((fields (split-fields line)))
+             (cons (parse-code-point-field (first fields)) (rest fields))))))
+    (end-of-file (condition)
+      (if eof-error?
+          (error condition)
+          eof-value))))
+
+(defun read-data-part (stream)
+  "Return a list of fields reads from stream until the next @part. Reads the
+entire file if there are no @part statements. Returns an empty list if there
+are no lines containing fields before the next @part. This usually happens at
+the beginning of a file, where there are only comments preceding the initial
+'@part0' statement."
+  (loop for fields = (read-data-line stream nil nil)
+        while fields
+        until (@part? fields)
+        collect fields))
+
+(defun read-data-parts (stream &optional (part-number 0))
+  "Return a list of parts. Each part is a list where the first element is the
+part number (an integer), and remaining elements are lists of fields."
+  (let ((parts '()))
+    (loop for n = part-number then (1+ n)
+          for part = (read-data-part stream)
+          do (push (cons n part) parts)
+          while (peek-char nil stream nil nil))
+    (reverse (remove-if (lambda (part) (null (rest part))) parts))))
+
+(defun preprocess-data-parts (preprocessor-function parts)
+  "Applies the preprocessor-function to each part in parts, returning a list of
+parts."
+  (loop for part in parts
+        collect (cons (first part) (funcall preprocessor-function (rest part)))))
+
+(defun parse-data-parts (parser-function parts)
+  "Applies the parser-function to each list of fields in every part of
+parts. Returns a list of parts. Note that the list of fields passed to the
+preprocessor function omits the initial code point field."
+  (loop for part in parts
+        collect (cons (first part)
+                      (loop for fields in (rest part)
+                            collect (cons (first fields)
+                                          (funcall parser-function (rest fields)))))))
+
+(defgeneric load-unicode-character-data (unicode-character-data)
+  (:method ((data unicode-character-data))
+    (files:with-input-data-stream (stream (filespec-of data))
+      (with-slots (preprocessor-function parser-function data-parts) data
+        (setf data-parts
+              (parse-data-parts parser-function
+                                (preprocess-data-parts preprocessor-function
+                                                       (read-data-parts stream))))))
+    data))
+
+
+;;; ============================================================================
+;;; The *UNICODE-CHARACTER-DATA* Hash Table
+;;; ============================================================================
+
+(defparameter *unicode-character-data* (make-hash-table :test 'equal)
+  "A HASH-TABLE of UNICODE-CHARACTER-DATA objects using FILESPECs as keys.")
+
+(defgeneric store-data (unicode-character-data)
+  (:method ((data unicode-character-data))
+    (setf (gethash (filespec-of data) *unicode-character-data*) data)))
+
+(defgeneric lookup-data (filespec &optional reload?)
+  (:method ((filespec string) &optional reload?)
+    (let ((data (gethash filespec *unicode-character-data*)))
+      (cond
+        ((not data)
+         (error "There is no unicode-character-data instance for~%  ~S." filespec))
+        (t
+         (when (or reload?
+                   (null (data-parts-of data)))
+           (load-unicode-character-data data))
+         data)))))
+
+(defgeneric remove-data (filespec)
+  (:method ((filespec string))
+    (remhash filespec *unicode-character-data*)))
+
+
+;;; ============================================================================
+;;; Declaring Unicode Character Database File Formats
+;;; ============================================================================
+;;;
+;;; We assume that the first field of every line is a code point field. It can
+;;; hold a single code point, a range of code points, or a sequence of code
+;;; points.
+;;;
+;;; The DEFINE-SOURCE macro is used to create a UNICODE-CHARACTER-DATA
+;;; instance with a parser function for the remaining fields, and opåtionally
+;;; a preprocessor function.
+
+(defmacro define-source (filespec (&rest fields) &body options)
+  "Syntax:
+\(define-source filespec \(&rest fields\) &body options\) → data
+
+Arguments and Values:
+filespec—a string.
+fields—a list of field definitions.
+options—a list of options.
+data—a unicode-character-data object.
+
+Description:
+Create a UNICODE-CHARACTER-DATA instance for FILESPEC, defining how FIELDS are
+parsed and optionally supplying a preprocessor function."
+  (let ((line (gensym "LINE"))
+        (field (gensym "FIELD"))
+        (parser-function (gensym "PARSER-FUNCTION")))
+    `(store-data (make-instance 'unicode-character-data
+                                :filespec ,filespec
+                                :field-names (cons 'code-point-field '(,@(loop for field in (mapcar 'first fields)
+                                                                               collect field)))
+                                ;; The preprocessor function is applied to parts in order.
+                                :preprocessor-function ,(or (second (assoc :preprocessor options))
+                                                            ''identity)
+                                ;; The line argument to the parser function does not
+                                ;; include the initial code point field.
+                                :parser-function (lambda (,line)
+                                                   (loop for ,field in ,line
+                                                         for ,parser-function in
+                                                            (list ,@(loop for parser in (mapcar 'second fields)
+                                                                          collect (or parser ''identity)))
+                                                         collect (unless (zerop (length ,field))
+                                                                   (funcall ,parser-function ,field))))))))
+
+;;; ============================================================================
+;;; Selecting Database Lines and Fields
+;;; ============================================================================
+
+(defgeneric data-part (part-number unicode-character-data)
+  (:documentation
+   "Return the given PART-NUMBER of UNICODE-CHARACTER-DATA as a list of lines.
+
+UNICODE-CHARACTER-DATA may be a filespec or a unicode-character-data instance.")
+  
+  (:method ((part-number integer) (filespec string))
+    (data-part part-number (lookup-data filespec)))
+  
+  (:method ((part-number integer) (data unicode-character-data))
+    (rest (assoc part-number (data-parts-of data)))))
+
+
+(defgeneric data-lines (unicode-character-data &rest part-numbers)
+  (:documentation
+   "Return the given PART-NUMBERS of UNICODE-CHARACTER-DATA as a list of
+lines. If no PART-NUMBERS are given then all parts are returned.
+
+UNICODE-CHARACTER-DATA may be a filespec or a unicode-character-data instance.")
+  
+  (:method ((filespec string) &rest parts)
+    (apply 'data-lines (lookup-data filespec) parts))
+  
+  (:method ((data unicode-character-data) &rest part-numbers)
+    (apply 'append
+           (if (not part-numbers)
+               (mapcar 'rest (data-parts-of data))
+               (mapcar (lambda (part-number) (data-part part-number data)) part-numbers)))))
+
+(defgeneric field-number (field-name unicode-character-data)
+  (:documentation
+   "Return the field number corresponding to FIELD-NAME. If FIELD-NAME is an
+integer then FIELD-NAME is returned.
+
+UNICODE-CHARACTER-DATA may be a filespec or a unicode-character-data instance.")
+  
+  (:method (field-name (filespec string))
+    (field-number field-name (lookup-data filespec)))
+
+  (:method ((field-number integer) (data unicode-character-data))
+    field-number)
+
+  (:method ((field-name symbol) (data unicode-character-data))
+    (or (position field-name (field-names-of data))
+        (error "There is no field named~%  ~S~%~
+                in~%  ~S."
+               arguments...))))
+
+(defgeneric field (field-name line unicode-character-data)
+  (:method (field-name line (filespec string))
+    (field field-name line (lookup-data filespec)))
+
+  (:method ((field-name symbol) line (data unicode-character-data))
+    (field (field-number field-name data) line data))
+
+  (:method ((field-number integer) (line list) (data unicode-character-data))
+    (nth field-number line)))
+
+(defgeneric distinct-values (field unicode-character-data &key test key part-numbers)
+  (:documentation
+   "Return a list of distinct values for the given field.
+
+UNICODE-CHARACTER-DATA may be a filespec, a list of lines, or a
+unicode-character-data instance.")
+  
+  (:method (field (filespec string) &key (test 'eql) (key 'identity) part-numbers)
+    (distinct-values field (lookup-data filespec) :test test :key key :part-numbers part-numbers))
+
+  (:method ((field-name symbol) (data unicode-character-data) &key (test 'eql) (key 'identity) part-numbers)
+    (distinct-values (field-number field-name data) data :test test :key key :part-numbers part-numbers))
     
-(defun read-database-line (stream &optional (eof-error-p t) eof-value)
-  "Read one line from stream and return a list of fields. The first field is
-always a code point field. Note that the code point field is parsed by means
-of parse-code-point-field."
-  (loop for line = (read-line stream eof-error-p :eof)
-        when (eql line :eof)
-        do (return eof-value)
-        when (@linep line)
-        do (return (trim-spaces (strip-comment line)))
-        do (let ((fields (fields line)))
-             (when (fieldsp fields)
-               (return (cons (parse-code-point-field (first fields)) (rest fields)))))))
+  (:method ((field-number integer) (data unicode-character-data) &key (test 'eql) (key 'identity) part-numbers)
+    (distinct-values field-number (apply 'data-lines data part-numbers) :test test :key key :part-numbers nil))
 
-(defmacro with-nth-field ((field n line) &body body)
-  `(let ((,field (nth ,n ,line)))
-     ,@body))
-
-(defmacro when-nth-field ((field n line) &body body)
-  "Return BODY when the Nth FIELD of LINE is longer than zero."
-  `(with-nth-field (,field ,n ,line)
-     (when (plusp (length ,field))
-       ,@body)))
-
-(defmacro with-nth-fields (list (&rest fields) &body body)
-  "Given a list and zero or more fields in the form \(name n\), bind the nth
-element to the name variable."
-  `(let (,@(loop for (name n) in fields
-                 collect `(,name (nth ,n ,list))))
-     ,@body))
+  (:method ((field-number integer) (lines list) &key (test 'eql) (key 'identity) part-numbers)
+    (check-type part-numbers null)
+    (loop with distinct-values = '()
+          for line in lines
+          do (pushnew (nth field-number line) distinct-values :key key :test test)
+          finally (return (reverse distinct-values)))))
 
 
-(deftype field-designator ()
-  "An integer, or a designator for a function, used to retreive a field from a
-database line.
+(defgeneric filter-lines (value field unicode-character-data &key test key part-numbers)
+  (:documentation
+   "Return a list of lines where FIELD equals VALUE by the TEST function. KEY is
+applied to FIELD if supplied, but not to VALUE.
 
-An integer N designates the Nth field of a line.
+UNICODE-CHARACTER-DATA may be a filespec, a list of lines, or a
+unicode-character-data instance.")
+  
+  (:method (value field (filespec string) &key (test 'eql) (key 'identity) part-numbers)
+    (filter-lines value field (lookup-data filespec) :test test :key key :part-numbers part-numbers))
 
-Functions must accept one argument, a line, and return the designated field."
-  `(or (integer 0 *) symbol function))
+  (:method (value (field-name symbol) (data unicode-character-data) &key (test 'eql) (key 'identity) part-numbers)
+    (filter-lines value (field-number field-name data) data :test test :key key :part-numbers part-numbers))
+    
+  (:method (value (field-number integer) (data unicode-character-data) &key (test 'eql) (key 'identity) part-numbers)
+    (filter-lines value field-number (apply 'data-lines data part-numbers) :test test :key key :part-numbers nil))
 
+  (:method (value (field-number integer) (lines list) &key (test 'eql) (key 'identity) part-numbers)
+    (check-type part-numbers null)
+    (loop for line in lines
+          when (funcall test value (funcall key (nth field-number line)))
+          collect line)))
 
-(declaim (ftype (function (field-designator list)
-                          (or null t))
-                select-field)
+(defgeneric sort-lines (unicode-character-data &key field test part-numbers)
+  (:documentation
+   "Return a list of lines sorted by FIELD according to TEST.
 
-         (ftype (function (t field-designator list &key (:test (or function symbol)) (:key (or function symbol)))
-                          list)
-                filter-lines)
-         
-         (ftype (function (field-designator list &key (:test (or symbol function)) (:key (or symbol function)))
-                          list)
-                distinct-field-values))
+The default is to sort lines by code point field in ascending order.
 
-(defun select-field (field line)
-  "Return the field designated by FIELD from LINE."
-  (etypecase field
-    (symbol (funcall field line))
-    (function (funcall field line))
-    (integer (nth field line))))
+UNICODE-CHARACTER-DATA may be a filespec, a list of lines, or a
+unicode-character-data instance.")
+  
+  (:method ((filespec string) &key (field 'code-point-field) (test 'code-point-field<) part-numbers)
+    (sort-lines (lookup-data filespec) :field field :test test :part-numbers part-numbers))
 
-(defun filter-lines (value field lines &key (test 'string=) (key 'identity))
-  "Return a list of lines where the field designated by FIELD equals VALUE by the
-TEST function. The KEY function is applied to any fields being tested, but not
-to VALUE."
-  (loop for line in lines
-        when (funcall test value (funcall key (select-field field line)))
-        collect line))
+  (:method ((data unicode-character-data) &key (field 'code-point-field) (test 'code-point-field<) part-numbers)
+    (check-type field (or symbol (integer 0 *)))
+    (sort-lines (apply 'data-lines data part-numbers) :field (field-number field data) :test test :part-numbers nil))
 
-(defun distinct-field-values (field lines &key (test 'eql) (key 'identity))
-  "Returns a list of distinct values for the designated FIELD."
-  (loop with distinct-values = '()
-        for line in lines
-        do (pushnew (select-field field line)
-                    distinct-values
-                    :test test
-                    :key key)
-        finally (return (reverse distinct-values))))
-
-(defun sort-lines (lines)
-  "Return a copy of LINES sorted in ascending order by the initial code point
-field."
-  (sort (copy-list lines) 'code-point-field< :key 'first))
+  (:method ((lines list) &key (field 0) (test 'code-point-field<) part-numbers)
+    (check-type part-numbers null)
+    (check-type field (integer 0 *))
+    (sort (copy-seq lines) test :key (lambda (line) (nth field line)))))
 
 
-;;; ============================================================================
-;;; Parsing Database Files
-;;; ============================================================================
-                     
-(declaim (ftype (function (stream)
-                          list)
-                read-database-stream)
-         
-         (ftype (function (string) list)
-                load-database-file))
+(defgeneric write-property-tables (field property-names unicode-character-data &key test)
+  (:documentation
+   "Write one PROPERTY-TABLE structure for each value in PROPERTY-NAMES to a file
+in a subdirectory of the 'data/' directory in the unicode system.
 
-(defun read-database-stream (stream)
-  "Return a list of lines where each line is a list of fields. The first field is
-a code point field parsed by means of parse-code-point-field. The remaining
-fields are strings."
-  (loop for line = (read-database-line stream nil)
-        while line
-        collect line))
+The directory name is taken from the UNICODE-CHARACTER-DATA instances FILESPEC
+slot, filenames are taken from the values in PROPERTY-NAMES.
 
-(defun load-database-file (filespec)
-  "Read the FILESPEC file and return a list of database lines. Each line is a list
-of fields, beginning with a code point field. Note that the code point field
-is parsed by means of parse-code-point-field."
-  (with-open-file (stream
-                   (files:input-pathname filespec)
-                   :direction :input
-                   :element-type 'character
-                   :external-format :utf-8)
-    (read-database-stream stream)))
+For example, the filespec 'UCD/PropList.txt' will create files in the
+'data/UCD/PropList/' directory. The PROPERTY-NAMES for that file includes
+'white-space', which produces the filename 'wite-space.lisp' \(i.e.
+'data/UCD/PropList/white-space.lisp' in the unicode system)\.
 
-(defparameter *files* (make-hash-table :test 'equal))
+When creating the tables, values are found in the specified FIELD of each line
+and the code point field of that line is written to the table.
 
-(defmacro defloader (result-function-name filespec &optional (parser-function nil parser-function-supplied?))
-  "Defines a function named result-function-name that stores and returns the
-filespec database. The parser-function, if supplied, is applied to the database before
-it is returned."
-  `(defun ,result-function-name ()
-     (or (gethash ,filespec *files*)
-         (setf (gethash ,filespec *files*)
-               (if ,parser-function-supplied?
-                   (funcall ,parser-function (load-database-file ,filespec))
-                   (load-database-file ,filespec))))))
+The TEST function is used to compare the two values; the default is EQL. It is
+assumed that values are symbols, but they don't have to be. Do note that
+values are expected to be symbols for the purpose of creating filenames.
 
-(defun remove-loaded-file (filespec)
-  "Remove filespec from *files*."
-  (remhash filespec *files*))
+WRITE-PROPERTY-TABLES is intended to write PROPERTY-TABLE structures that will
+be used by predicate functions to check if a code point has some property.")
+
+  (:method (field (property-name symbol) data &key (test 'eql))
+    (write-property-tables field (list property-name) data :test test))
+  
+  (:method (field (property-names list) (filespec string) &key (test 'eql))
+    (write-property-tables field property-names (lookup-data filespec) :test test))
+
+  (:method (field  (property-names list) (data unicode-character-data) &key (test 'eql))
+    (files:write-tables (files:input-pathname (filespec-of data))
+                        property-names
+                        (mapcar (lambda (property-name)
+                                  (table:construct-property-table (property-name)
+                                    (loop for code-point in (mapcar 'code-point-field
+                                                                    (sort-lines (filter-lines property-name
+                                                                                              field
+                                                                                              data
+                                                                                              :test test)))
+                                          do (table:add-entry code-point))))
+                                property-names))))
+
+
+(defgeneric write-property-maps (field-names unicode-character-data &key test)
+  (:documentation
+   "Write one PROPERTY-MAP structure for each name in FIELD-NAMES to a file
+in a subdirectory of the 'data/' directory in the unicode system.
+
+The directory name is taken from the UNICODE-CHARACTER-DATA instances FILESPEC
+slot, filenames are taken from the values in FIELD-NAMES.
+
+For example, the filespec 'UCD/HangulSyllableType.txt' will create files in
+the 'data/UCD/HangulSyllableType/' directory. The FIELD-NAMES for that file
+includes only 'hangul-syllable-type', which produces the filename
+'hangul-syllable-type.lisp' \(i.e.
+'data/UCD/HangulSyllableType/hangul-syllable-type.lisp' in the unicode
+system\).
+
+A property map is constructed for every named field, mapping code points to
+the values of that field. Code points that map to a value of nil are never
+included in the output.")
+  
+  (:method ((field-name symbol) data &key (test 'eql))
+    (write-property-maps (list field-name) data :test test))
+
+  (:method ((field-names list) (filespec string) &key (test 'eql))
+    (write-property-maps field-names (lookup-data filespec) :test test))
+
+  (:method ((field-names list) (data unicode-character-data) &key (test 'eql))
+    (files:write-tables (files:input-pathname (filespec-of data))
+                        field-names
+                        (mapcar (lambda (field-name)
+                                  (table:construct-property-map (:test test)
+                                    (loop with n = (field-number field-name data)
+                                          for line in (sort-lines (data-lines data))
+                                          for field = (nth n line)
+                                          when field
+                                          do (table:add-entry (code-point-field line) field))))
+                                field-names))))
+
+
+(defgeneric write-code-point-maps (field-names unicode-character-data)
+  (:documentation
+   "Write code point maps for each named field.
+
+A code point map is constructed for every named field, mapping code points to
+code point values of that field.
+
+Code points that map to fields with a value of nil are never included in the
+output.
+
+The output filename is computed from the given unicode character datas
+filespec slot and the field name.")
+
+  (:method ((field-name symbol) data)
+    (write-code-point-maps (list field-name) data))
+
+  (:method ((field-names list) (filespec string))
+    (write-code-point-maps field-names (lookup-data filespec)))
+
+  (:method ((field-names list) (data unicode-character-data))
+    (files:write-tables (files:input-pathname (filespec-of data))
+                        field-names
+                        (mapcar (lambda (field-name)
+                                  (table:construct-code-point-map ()
+                                    (loop with n = (field-number field-name data)
+                                          for line in (sort-lines (data-lines data))
+                                          for field = (nth n line)
+                                          when field
+                                          do (table:add-entry (code-point-field line) field))))
+                                field-names))))
+
+(defgeneric write-string-maps (field-names unicode-character-data)
+  (:documentation
+   "Write string maps for each named field.
+
+A string map is constructed for every named field, mapping code points to
+the octet sequences of that field.
+
+Code points that map to fields with a value of nil are never included in the
+output.
+
+The output filename is computed from the given unicode character datas
+filespec slot and the field name.")
+
+  (:method ((field-name symbol) data)
+    (write-string-maps (list field-name) data))
+
+  (:method ((field-names list) (filespec string))
+    (write-string-maps field-names (lookup-data filespec)))
+
+  (:method ((field-names list) (data unicode-character-data))
+    (files:write-tables (files:input-pathname (filespec-of data))
+                        field-names
+                        (mapcar (lambda (field-name)
+                                  (table:construct-string-map ()
+                                    (loop with n = (field-number field-name data)
+                                          for line in (sort-lines (data-lines data))
+                                          for field = (nth n line)
+                                          when field
+                                          do (table:add-entry (code-point-field line) field))))
+                                field-names))))
+

@@ -57,7 +57,7 @@
                           (unsigned-byte 8))
                 canonical-combining-class-of))
 
-(defparameter *canonical-combining-classes* (load-table "UCD/UnicodeData/canonical-combining-classes.lisp" *empty-property-map*))
+(defparameter *canonical-combining-classes* (load-table "UCD/UnicodeData/canonical-combining-class.lisp" *empty-property-map*))
 
 ;; Description of ccc values: https://www.unicode.org/reports/tr44/#CCC_Values_Table
 ;; The default value is zero.
@@ -103,7 +103,7 @@
                 character-name-of bidirectional-category-of canonical-decomposition-of
                 compatibility-decomposition-of))
 
-(defparameter *character-names* (load-table "UCD/UnicodeData/character-names.lisp" *empty-string-map*))
+(defparameter *character-names* (load-table "UCD/UnicodeData/name.lisp" *empty-string-map*))
 (defparameter *bidirectional-category* (load-table "UCD/UnicodeData/bidirectional-category.lisp" *empty-string-map*))
 (defparameter *canonical-decomposition-mapping* (load-table "UCD/UnicodeData/canonical-decomposition-mapping.lisp" *empty-string-map*))
 (defparameter *compatibility-decomposition-mapping* (load-table "UCD/UnicodeData/compatibility-decomposition-mapping.lisp" *empty-string-map*))

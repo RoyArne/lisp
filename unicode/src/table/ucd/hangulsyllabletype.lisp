@@ -1,7 +1,7 @@
-;;;; This is "unicode/src/table/hangulsyllabletype.lisp
+;;;; This is "unicode/src/table/ucd/hangulsyllabletype.lisp
 ;;;;
 ;;;; "hangulsyllabletype.lisp" defines the hangul syllable type property map
-;;;; for data in "UCD/HangulSyllableTYpe.txt" in the Unicode Character
+;;;; for data in "UCD/HangulSyllableType.txt" in the Unicode Character
 ;;;; Database.
 
 (in-package #:unicode.table)

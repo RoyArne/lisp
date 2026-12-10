@@ -1,3 +1,4 @@
+;;;; This is "unicode-character-database/src/ucd/proplist.lisp".
 
 (defpackage #:unicode-character-database.proplist
   (:use #:common-lisp
@@ -7,20 +8,56 @@
                     (#:parser #:unicode-character-database.parser)
                     (#:table #:unicode.table))
 
-  (:export #:proplist!
-           #:write-proplist-tables)
+  ;; We import these for reference, they are not used in the package.
+  (:import-from #:unicode
+                #:ascii-hex-digit
+                #:bidi-control
+                #:dash
+                #:deprecated
+                #:diacritic
+                #:extender
+                #:hex-digit
+                #:hyphen
+                #:ideographic
+                #:id-compat-math-start
+                #:id-compat-math-continue
+                #:ids-unary-operator
+                #:ids-binary-operator
+                #:ids-trinary-operator
+                #:join-control
+                #:logical-order-exception
+                #:modifier-combining-mark
+                #:noncharacter-code-point
+                #:other-alphabetic
+                #:other-default-ignorable-code-point
+                #:other-grapheme-extend
+                #:other-id-continue
+                #:other-id-start
+                #:other-lowercase
+                #:other-math
+                #:other-uppercase
+                #:pattern-syntax
+                #:pattern-white-space
+                #:prepended-concatenation-mark
+                #:quotation-mark
+                #:radical
+                #:regional-indicator
+                #:sentence-terminal
+                #:soft-dotted
+                #:terminal-punctuation
+                #:unified-ideograph
+                #:variation-selector
+                #:white-space)
+
+  (:export #:write-proplist-tables)
   
   (:documentation
    "The #:unicode-character-database.proplist package creates property tables from
-PropList.txt in the Unicode Character Database.
+the 'data/UCD/PropList.txt' file.
 
-We export two functions, proplist! which returns a list of data base lines
-where each line takes the form:
+The file format is '<code point field>;<property name field>'.
 
-  \(code-point property-name-symbol\)
-
-and write-proplist-tables which will write the tables to the
-\"unicode/data/UCD/PropList/\" directory, one file per property table.
+Property names are symbols from the #:unicode package.
 
 See (Table 9. Property Table,
 PropList.txt)[https://www.unicode.org/reports/tr44/#PropList.txt] for a
@@ -28,36 +65,9 @@ description of the named properties."))
 
 (in-package #:unicode-character-database.proplist)
 
-(defparameter *names* nil)
+(parser:define-source "UCD/PropList.txt"
+    ((property-name (lambda (field) (parser:parse-symbol field "UNICODE")))))
 
-(defun parse-proplist-name (field)
-  (let* ((name (parser:parse-symbol-name field))
-         (symbol (find-symbol name "UNICODE")))
-    (unless symbol
-      (error "While parsing~%  PropList.txt~%~
-              There is no symbol corresponding to~%  ~S~%~
-              in the UNICODE package."
-             field))
-    (pushnew symbol *names*)
-    symbol))
-
-(defun parse-proplist-line (line)
-  (list (first line) (parse-proplist-name (second line))))
-
-(defun parse-proplist (proplist)
-  (mapcar 'parse-proplist-line proplist))
-
-(parser:defloader proplist! "UCD/PropList.txt" 'parse-proplist)
-
-(defun make-table (property-name)
-  (table:construct-property-table (property-name)
-    (loop for code-point in (mapcar 'first (parser:filter-lines 1 (proplist!) :predicate (lambda (name)
-                                                                                           (eql name property-name))))
-          do (table:add-entry code-point))))
-
-(defun write-proplist-tables ()
-  (load-proplist!)
-  (files:write-tables (files:input-pathname "UCD/PropList.txt") *names* (mapcar 'make-table *names*))
-  t)
-
-  
+(parser:write-property-tables 'property-name
+                              (parser:distinct-values 'property-name "UCD/PropList.txt")
+                              "UCD/PropList.txt")

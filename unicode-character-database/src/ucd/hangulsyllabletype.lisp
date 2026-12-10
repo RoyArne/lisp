@@ -1,6 +1,4 @@
 ;;;; This is "unicode-character-database/src/ucd/hangulsyllabletype.lisp".
-;;;;
-;;;; It builds the hangul-syllable-type table.
 
 (defpackage #:unicode-character-database.hangul-syllable-type
   (:use #:common-lisp
@@ -9,20 +7,28 @@
   (:local-nicknames (#:files #:unicode-character-database.files)
                     (#:parser #:unicode-character-database.parser)
                     (#:code-point #:unicode.code-point)
-                    (#:utf-8 #:unicode.utf-8)
                     (#:table #:unicode.table))
 
   (:import-from #:unicode
-                #:hangul-syllable-type))
+                #:hangul-syllable-type)
+
+  (:export #:write-hangul-syllable-type-table)
+
+  (:documentation
+   "The #:unicode-character-database.hangul-syllable-type package creates
+'data/UCD/HangulSyllableType.txt' file.
+
+The file format is '<code point field>;<property name field>'.
+
+Property names are keywords: one of :L, :V, :T, :LV and :LVT.
+
+See (Table 9. Property Table,
+HangulSyllableType.txt)[https://www.unicode.org/reports/tr44/#HangulSyllableType.txt]
+for a description."))
 
 (in-package #:unicode-character-database.hangul-syllable-type)
 
-(defun hangul-syllable-type ()
-  (table:construct-property-map (:test 'eql)
-    (loop for line in (sort (parser:load-database-file "UCD/HangulSyllableType.txt") 'code-point:less-than-range? :key 'first)
-          do (table:add-entry (first line) (parser:parse-keyword (second line))))))
+(parser:define-source "UCD/HangulSyllableType.txt"
+    ((hangul-syllable-type 'parser:parse-keyword)))
 
-(defun write-hangul-syllable-type ()
-  (files:with-table-output-stream (stream (files:input-pathname "UCD/HangulSyllableType.txt") 'hangul-syllable-type)
-    (table:write-table (hangul-syllable-type) stream))
-  t)
+(parser::write-property-maps 'hangul-syllable-type "UCD/HangulSyllableType.txt")

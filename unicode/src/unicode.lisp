@@ -6,10 +6,6 @@
   
   ;; UCD/UnicodeData.txt
   ;; ===================
-  ;;
-  ;; TODO: We want to export the general category names from here. We will
-  ;;       have to update the generator to make symbols in the unicode
-  ;;       package, currently it makes keywords.
   (:export #:mirrored?
            #:general-category-of
            #:decimal-digit-value-of
@@ -25,56 +21,127 @@
            #:compatibility-decomposition-of
            #:primary-composite-of)
 
+  (:export #:mirrored)
+
+  (:export #:letter-uppercase
+           #:letter-lowercase
+           #:letter-titlecase
+           #:letter-modifier
+           #:letter-other
+           #:mark-non-spacing
+           #:mark-spacing-combining
+           #:mark-enclosing
+           #:number-decimal-digit
+           #:number-letter
+           #:number-other
+           #:punctuation-connector
+           #:punctuation-dash
+           #:punctuation-open
+           #:punctuation-close
+           #:punctuation-initial-quote
+           #:punctuation-final-quote
+           #:punctuation-other
+           #:symbol-math
+           #:symbol-currency
+           #:symbol-modifier
+           #:symbol-other
+           #:separator-space
+           #:separator-line
+           #:separator-paragraph
+           #:other-control
+           #:other-format
+           #:other-surrogate
+           #:other-private-use
+           #:other-not-assigned)
+
+
   ;; UCD/PropList.txt
   ;; ================
-  ;;
-  ;; The following property names appear in "PropList.txt" in the Unicode
-  ;; Character Database.
-  ;;
-  ;; The names have been lower-cased and underscores replaced by hyphen ('-')
-  ;; characters.
-  ;;
-  ;; See [UAX #44](https://www.unicode.org/reports/tr44/#PropList.txt) for a
-  ;; description of the properties.
-  (:export #:ascii-hex-digit #:ascii-hex-digit?
-           #:bidi-control #:bidi-control?
-           #:dash #:dash?
-           #:deprecated #:deprecated?
-           #:diacritic #:diacritic?
-           #:extender #:extender?
-           #:hex-digit #:hex-digit?
-           #:hyphen #:hyphen?
-           #:ideographic #:ideographic?
-           #:id-compat-math-start #:id-compat-math-start?
-           #:id-compat-math-continue #:id-compat-math-continue?
-           #:ids-unary-operator #:ids-unary-operator?
-           #:ids-binary-operator #:ids-binary-operator?
-           #:ids-trinary-operator #:ids-trinary-operator?
-           #:join-control #:join-control?
-           #:logical-order-exception #:logical-order-exception?
-           #:modifier-combining-mark #:modifier-combining-mark?
-           #:noncharacter-code-point #:noncharacter-code-point?
-           #:other-alphabetic #:other-alphabetic?
-           #:other-default-ignorable-code-point #:other-default-ignorable-code-point?
-           #:other-grapheme-extend #:other-grapheme-extend?
-           #:other-id-continue #:other-id-continue?
-           #:other-id-start #:other-id-start?
-           #:other-lowercase #:other-lowercase?
-           #:other-math #:other-math?
-           #:other-uppercase #:other-uppercase?
-           #:pattern-syntax #:pattern-syntax?
-           #:pattern-white-space #:pattern-white-space?
-           #:prepended-concatenation-mark #:prepended-concatenation-mark?
-           #:quotation-mark #:quotation-mark?
-           #:radical #:radical?
-           #:regional-indicator #:regional-indicator?
-           #:sentence-terminal #:sentence-terminal?
-           #:soft-dotted #:soft-dotted?
-           #:terminal-punctuation #:terminal-punctuation?
-           #:unified-ideograph #:unified-ideograph?
-           #:variation-selector #:variation-selector?
-           #:white-space #:white-space?)
+  (:export #:ascii-hex-digit?
+           #:bidi-control?
+           #:dash?
+           #:deprecated?
+           #:diacritic?
+           #:extender?
+           #:hex-digit?
+           #:hyphen?
+           #:ideographic?
+           #:id-compat-math-start?
+           #:id-compat-math-continue?
+           #:ids-unary-operator?
+           #:ids-binary-operator?
+           #:ids-trinary-operator?
+           #:join-control?
+           #:logical-order-exception?
+           #:modifier-combining-mark?
+           #:noncharacter-code-point?
+           #:other-alphabetic?
+           #:other-default-ignorable-code-point?
+           #:other-grapheme-extend?
+           #:other-id-continue?
+           #:other-id-start?
+           #:other-lowercase?
+           #:other-math?
+           #:other-uppercase?
+           #:pattern-syntax?
+           #:pattern-white-space?
+           #:prepended-concatenation-mark?
+           #:quotation-mark?
+           #:radical?
+           #:regional-indicator?
+           #:sentence-terminal?
+           #:soft-dotted?
+           #:terminal-punctuation?
+           #:unified-ideograph?
+           #:variation-selector?
+           #:white-space?)
+           
+  (:export #:ascii-hex-digit
+           #:bidi-control
+           #:dash
+           #:deprecated
+           #:diacritic
+           #:extender
+           #:hex-digit
+           #:hyphen
+           #:ideographic
+           #:id-compat-math-start
+           #:id-compat-math-continue
+           #:ids-unary-operator
+           #:ids-binary-operator
+           #:ids-trinary-operator
+           #:join-control
+           #:logical-order-exception
+           #:modifier-combining-mark
+           #:noncharacter-code-point
+           #:other-alphabetic
+           #:other-default-ignorable-code-point
+           #:other-grapheme-extend
+           #:other-id-continue
+           #:other-id-start
+           #:other-lowercase
+           #:other-math
+           #:other-uppercase
+           #:pattern-syntax
+           #:pattern-white-space
+           #:prepended-concatenation-mark
+           #:quotation-mark
+           #:radical
+           #:regional-indicator
+           #:sentence-terminal
+           #:soft-dotted
+           #:terminal-punctuation
+           #:unified-ideograph
+           #:variation-selector
+           #:white-space)
 
+  ;; UCD/DerivedCoreProperties.txt
+  ;; =============================
+  (:export #:xid-start #:xid-start?
+           #:xid-continue #:xid-continue?)
+  
   ;; UCD/HangulSyllableType.txt
   ;; ===================
-  (:export #:hangul-syllable-type #:hangul-syllable-type-of))
+  (:export #:hangul-syllable-type-of)
+  
+  (:export #:hangul-syllable-type))

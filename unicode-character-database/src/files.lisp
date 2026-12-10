@@ -1,47 +1,64 @@
-;;;; This is "src/files.lisp".
+;;;; This is "unicode-character-database/src/files.lisp".
 
 (defpackage #:unicode-character-database.files
   (:use #:common-lisp
         #:unicode-character-database)
 
-  (:local-nicknames (#:output-files #:unicode.files)
+  (:local-nicknames (#:output #:unicode.files)
                     (#:table #:unicode.table))
 
-  (:export #:data-directory-pathname
-           #:input-pathname
-           #:output-pathname
+  (:export #:input-pathname
+           #:with-input-data-stream)
+  
+  (:export #:output-pathname
            #:with-table-output-stream
            #:write-tables))
 
 (in-package #:unicode-character-database.files)
 
-(defparameter *data-directory-path* "../data/")
+;;; ============================================================================
+;;; Input Files
+;;; ============================================================================
 
 (defun data-directory-pathname ()
-  (asdf:system-relative-pathname (asdf:find-system "unicode-character-database") *data-directory-path*))
+  "Return the pathname to the 'data/' directory."
+  (asdf:system-relative-pathname (asdf:find-system "unicode-character-database") "../data/"))
 
 (defun input-pathname (filespec)
+  "Return the pathname for FILESPEC. The result will be a file or directory in
+the 'data/' directory."
   (merge-pathnames filespec (data-directory-pathname)))
 
+(defmacro with-input-data-stream ((stream filespec) &body body)
+  `(with-open-file (,stream
+                    (input-pathname ,filespec)
+                    :direction :input
+                    :element-type 'character
+                    :external-format :utf-8)
+     ,@body))
+
+
+;;; ============================================================================
+;;; Output Files
+;;; ============================================================================
+
 (defun path-from-data-directory (pathname)
+  "Return a path relative to the 'data/' directory. Note that PATHNAME must point
+to a location inside the 'data/' directory."
   (let ((result ""))
     (loop for directory in (subseq (pathname-directory pathname) (length (pathname-directory (data-directory-pathname))))
           do (setf result (concatenate 'string result directory "/")))
     result))
-
-(defun output-directory/filename (pathname table-name)
-  "(output-filename \"…/UCD/PropList.txt\" 'table-name)
-→
-\"PropList/table-name.lisp\""
-  
-  (concatenate 'string (path-from-data-directory pathname) (pathname-name pathname) "/" (string-downcase table-name) ".lisp"))
 
 (defun output-pathname (pathname table-name)
   "Return the pathname for TABLE-NAME given PATHNAME.
 
 PATHNAME is the pathname returned by (INPUT-PATHNAME filespec).
 TABLE-NAME is a symbol naming the table."
-  (output-files:table-pathname (output-directory/filename pathname table-name)))
+  (output:table-pathname (concatenate 'string
+                                      (path-from-data-directory pathname)
+                                      (pathname-name pathname) "/"
+                                      (string-downcase table-name) ".lisp")))
 
 (defmacro with-table-output-stream ((stream input-pathname table-name) &body body)
   `(with-open-file (,stream

@@ -21,4 +21,4 @@
                              (:file "hangulsyllabletype")
                              (:file "normalizationtest")))
                
-               (:file "common-lisp")))
+               (:file "commonlisp")))
