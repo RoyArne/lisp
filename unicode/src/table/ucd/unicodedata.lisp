@@ -1,4 +1,4 @@
-;;;; This is "src/table/unicodedata.lisp".
+;;;; This is "src/table/ucd/unicodedata.lisp".
 ;;;;
 ;;;; "unicodedata.lisp" defines tables and lookup functions for data in
 ;;;; UnicodeData.txt from the Unicode Character Database. Our tables are
@@ -14,7 +14,7 @@
                *mirrored*)
 
          (ftype (function (utf-8:octets vector:index)
-                          boolean)
+                          (or null symbol))
                 mirrored?))
 
 (defparameter *mirrored* (load-table "UCD/UnicodeData/mirrored.lisp" *empty-property-table*))

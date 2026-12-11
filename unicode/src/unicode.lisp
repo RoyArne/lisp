@@ -137,6 +137,27 @@
 
   ;; UCD/DerivedCoreProperties.txt
   ;; =============================
+  (:export #:alphabetic?
+           #:case-ignorable?
+           #:cased?
+           #:changes-when-casefolded?
+           #:changes-when-casemapped?
+           #:changes-when-lowercased?
+           #:changes-when-titlecased?
+           #:changes-when-uppercased?
+           #:default-ignorable-code-point?
+           #:grapheme-base?
+           #:grapheme-extend?
+           #:grapheme-link?
+           #:id-continue?
+           #:id-start?
+           #:incb?
+           #:lowercase?
+           #:math?
+           #:uppercase?
+           #:xid-continue?
+           #:xid-start?)
+
   (:export #:alphabetic
            #:case-ignorable
            #:cased
