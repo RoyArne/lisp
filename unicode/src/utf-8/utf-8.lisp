@@ -53,4 +53,9 @@
            #:fnv-1a/32)
 
   ;; utf-8/compatibility.lisp
-  (:export #:string-to-octets #:octets-to-string))
+  (:export #:string-to-octets #:octets-to-string
+           #:to-character
+           #:to-code-point
+           #:to-string
+           #:to-octets
+           #:to-list))

@@ -31,37 +31,6 @@
                                                      utf-8:*empty*
                                                      (parser:code-point-field-to-octets (parser:parse-code-point-field field))))
                                                (rest line)))))))
-                   
-
-(defun text (field)
-  (utf-8:octets-to-string (etypecase field
-                            (vector (coerce field 'utf-8:octets))
-                            (list (parser:code-point-field-to-octets field))
-                            (integer (parser:code-point-field-to-octets field)))))
-
-(defun code-points (field)
-  (etypecase field
-    (vector (loop with octets = (coerce field 'utf-8:octets)
-                  with i = 0
-                  while (< i (length octets))
-                  collect (multiple-value-bind (code-point next)
-                              (utf-8:decode-code-point octets i)
-                            (setf i next)
-                            code-point)))
-    (list field)
-    (integer (list field))))
-
-(defun utf-8 (field)
-  (etypecase field
-    (string (utf-8:string-to-octets field))
-    (vector (coerce field 'utf-8:octets))
-    (integer (parser:code-point-field-to-octets field))
-    (list (parser:code-point-field-to-octets field))))
-
-(defun to-hex (field)
-  (pprint-logical-block (*standard-output* (code-points field) :prefix "(" :suffix ")")
-    (loop (pprint-exit-if-list-exhausted)
-          (format *standard-output* "~X " (pprint-pop)))))
 
 (defun c1 (line)
   (first line))
@@ -91,7 +60,7 @@
   (unless (utf-8:octets= expected result)
     (format t "~A ≠ (~A ~A): ~S ≠ ~S ← (~A ~S)~%" 
             expected-name fn-name from-name
-            (code-points expected) (code-points result) fn-name (code-points from))))
+            (utf-8:to-code-point expected) (utf-8:to-code-point result) fn-name (utf-8:to-code-point from))))
 
 (defun test-nfc (line &optional (fn 'normalize:to-nfc))
   (destructuring-bind (c1 c2 c3 c4 c5)

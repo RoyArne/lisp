@@ -121,3 +121,8 @@ for octet vectors.
 
 - (**string-to-octets** _string_ &optional _start_ _end_) → octets
 - (**octets-to-string** _vector_ &optional _start_ _end_) → string
+- (**to-character** _object_) → character or a list of characters
+- (**to-code-point** _object_) → code point or a list of code points
+- (**to-string** _object_) → string
+- (**to-octets** _object_) → octets
+- (**to-list** _list_) → a list of code points
