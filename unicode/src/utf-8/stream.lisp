@@ -3,12 +3,12 @@
 (in-package #:unicode.utf-8)
                             
 
-(declaim (ftype (function (stream octets vector:index)
-                          (values vector:index boolean))
+(declaim (ftype (function (stream octets index)
+                          (values index boolean))
                 read-code-point!)
 
-         (ftype (function (stream octets vector:index vector:index)
-                          (values vector:index boolean))
+         (ftype (function (stream octets index index)
+                          (values index boolean))
                 fill-vector!))
 
 (defun read-code-point! (stream vector start)
@@ -78,7 +78,7 @@
 
 (defstruct buffer
   (octets (coerce #() 'octets) :type octets)
-  (end 0 :type vector:index))
+  (end 0 :type index))
 
 (declaim (type fixnum +buffer-size+ +overflow-size+)
 
@@ -119,7 +119,7 @@
   (buffer-stream nil :type (or null stream))
   (prev-buffer (initialize-buffer) :type buffer)
   (current-buffer (initialize-buffer) :type buffer)
-  (buffer-index 0 :type vector:index)
+  (buffer-index 0 :type index)
   (next-buffer (initialize-buffer) :type buffer)
   ;; EoF indicates that there is no more to read from stream, we still need to
   ;; look at buffer index and the state of our buffers before signaling eof.
@@ -237,7 +237,7 @@
                 invalid-current-buffer?
                 invalid-next-buffer?)
 
-         (ftype (function (octet-stream vector:index)
+         (ftype (function (octet-stream index)
                           boolean)
                 in-current-buffer?))
 
@@ -264,8 +264,8 @@
                           (values))
                 skip-cr-in-crlf-sequence!)
 
-         (ftype (function (octet-stream octets vector:index)
-                          (values vector:index boolean))
+         (ftype (function (octet-stream octets index)
+                          (values index boolean))
                 read-code-point))
 
 ;;; We use +newline+ as our newline character.

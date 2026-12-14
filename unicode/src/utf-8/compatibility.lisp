@@ -1,3 +1,4 @@
+;;;; This is "unicode/src/utf-8/compatibility.lisp".
 
 (in-package #:unicode.utf-8)
 
@@ -5,11 +6,11 @@
 ;;; Compatibilty functions are defined to interop with SBCL during testing.
 ;;; ============================================================================
 
-(declaim (ftype (function (string &optional vector:index vector:end-index)
+(declaim (ftype (function (string &optional index end-index)
                           octets)
                 string-to-octets)
 
-          (ftype (function (octets &optional vector:index vector:end-index)
+          (ftype (function (octets &optional index end-index)
                           string)
                  octets-to-string))
 

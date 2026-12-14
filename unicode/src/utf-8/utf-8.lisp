@@ -1,3 +1,4 @@
+;;;; This is "unicode/src/utf-8/utf-8.lisp".
 
 (defpackage #:unicode.utf-8
 
@@ -6,8 +7,15 @@
   
   (:use #:common-lisp #:unicode)
 
-  (:local-nicknames (#:code-point #:unicode.code-point)
-                    (#:vector #:system.sequence.vector))
+  (:local-nicknames (#:code-point #:unicode.code-point))
+
+  ;; We import and export vector index and size related functions and
+  ;; types. This makes use of the #:unicode.utf-8 simpler in that users don't
+  ;; have to use both utf-8 and vector packages.
+  (:import-from #:system.sequence.vector
+                #:index #:end-index #:end #:size)
+
+  (:export #:index #:end-index #:end #:size)
 
   ;; utf-8/type-definitions.lisp
   (:export #:octet #:octets)

@@ -1,13 +1,14 @@
+;;;; This is "unicode/src/utf-8/vectors.lisp".
 
 (in-package #:unicode.utf-8)
 
 (declaim (inline make-octets make-adjustable-octets)
          
-         (ftype (function ((or vector:size list vector))
+         (ftype (function ((or size list vector))
                           octets)
                 make-octets)
          
-         (ftype (function (vector:size)
+         (ftype (function (size)
                           octets)
                 make-adjustable-octets))
 
@@ -20,7 +21,7 @@
   If OCTETS is a vector or a list then it is coerced into an octet vector
   which is returned."
   (etypecase octets
-    (vector:size (make-array octets :element-type 'octet :initial-element 0))
+    (size (make-array octets :element-type 'octet :initial-element 0))
     (list (coerce octets 'octets))
     (vector (coerce octets 'octets))))
 
@@ -37,8 +38,8 @@ zeroes\). Its fill pointer is set to zero."
 that need a zero length octets vector.")
 
 
-(declaim (ftype (function (octets vector:index)
-                          vector:index)
+(declaim (ftype (function (octets index)
+                          index)
                 next previous))
 
 (defun next (vector start)
@@ -57,7 +58,7 @@ that need a zero length octets vector.")
         while (continuation? (octet1 vector i))
         finally (return i)))
 
-(declaim (ftype (function (octets vector:index octets vector:index)
+(declaim (ftype (function (octets index octets index)
                           encoding-length)
                 copy-code-point))
 

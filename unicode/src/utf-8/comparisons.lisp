@@ -1,3 +1,4 @@
+;;;; This is "unicode/src/utf-8/comparisons.lisp".
 
 (in-package #:unicode.utf-8)
 
@@ -13,18 +14,18 @@
 ;;; code-point≤, and code-point≥. They are equivalent to char=, char≠, and
 ;;; so on.
 
-(declaim (ftype (function (octets vector:index vector:index octets vector:index vector:index)
-                          (values integer vector:index))
+(declaim (ftype (function (octets index index octets index index)
+                          (values integer index))
                 compare)
          
-         (ftype (function (octets octets &key (:start1 vector:index) (:end1 vector:end-index)
-                                              (:start2 vector:index) (:end2 vector:end-index))
+         (ftype (function (octets octets &key (:start1 index) (:end1 end-index)
+                                              (:start2 index) (:end2 end-index))
                           boolean)
                 octets=)
          
-         (ftype (function (octets octets &key (:start1 vector:index) (:end1 vector:end-index)
-                                              (:start2 vector:index) (:end2 vector:end-index))
-                          (or null vector:index))
+         (ftype (function (octets octets &key (:start1 index) (:end1 end-index)
+                                              (:start2 index) (:end2 end-index))
+                          (or null index))
                 octets≠ octets< octets> octets≤ octets≥))
 
 (defun compare (vector1 start1 end1 vector2 start2 end2)
@@ -59,16 +60,16 @@ The mismatch offset is the number of equal octets."
 (defun octets= (vector1 vector2 &key (start1 0) end1 (start2 0) end2)
   "Return true if VECTOR1 and VECTOR2 are of the same length and contain the same
 octets \(compared by =\)."
-  (let ((end1 (vector:end vector1 end1))
-        (end2 (vector:end vector2 end2)))
+  (let ((end1 (end vector1 end1))
+        (end2 (end vector2 end2)))
     (when (= (- end1 start1) (- end2 start2))
       (zerop (compare vector1 start1 end1 vector2 start2 end2)))))
       
 (defun octets≠ (vector1 vector2 &key (start1 0) end1 (start2 0) end2)
   "Return the offset from START1 and START2 to the first octet that differs from
 VECTOR1 to VECTOR2. Return NIL if there is no such octet."
-  (let ((end1 (vector:end vector1 end1))
-        (end2 (vector:end vector2 end2)))
+  (let ((end1 (end vector1 end1))
+        (end2 (end vector2 end2)))
     (multiple-value-bind (difference mismatch)
         (compare vector1 start1 end1 vector2 start2 end2)
       (unless (and (zerop difference)
@@ -79,8 +80,8 @@ VECTOR1 to VECTOR2. Return NIL if there is no such octet."
   "Return the offset from START1 and START2 to the first octet in VECTOR1 that is
 less than the corresponding octet in VECTOR2. Return NIL if there is no such
 octet."
-  (let ((end1 (vector:end vector1 end1))
-        (end2 (vector:end vector2 end2)))
+  (let ((end1 (end vector1 end1))
+        (end2 (end vector2 end2)))
     (multiple-value-bind (difference mismatch)
         (compare vector1 start1 end1 vector2 start2 end2)
       (when (or (minusp difference)
@@ -92,8 +93,8 @@ octet."
   "Return the offset from START1 and START2 to the first octet in VECTOR1 that is
 greater than the corresponding octet in VECTOR2. Return NIL if there is no
 such octet."
-  (let ((end1 (vector:end vector1 end1))
-        (end2 (vector:end vector2 end2)))
+  (let ((end1 (end vector1 end1))
+        (end2 (end vector2 end2)))
     (multiple-value-bind (difference mismatch)
         (compare vector1 start1 end1 vector2 start2 end2)
       (when (or (plusp difference)
@@ -102,8 +103,8 @@ such octet."
         mismatch))))
 
 (defun octets≤ (vector1 vector2 &key (start1 0) end1 (start2 0) end2)
-  (let ((end1 (vector:end vector1 end1))
-        (end2 (vector:end vector2 end2)))
+  (let ((end1 (end vector1 end1))
+        (end2 (end vector2 end2)))
     (multiple-value-bind (difference mismatch)
         (compare vector1 start1 end1 vector2 start2 end2)
       (when (and (not (plusp difference))
@@ -111,8 +112,8 @@ such octet."
         mismatch))))
 
 (defun octets≥ (vector1 vector2 &key (start1 0) end1 (start2 0) end2)
-  (let ((end1 (vector:end vector1 end1))
-        (end2 (vector:end vector2 end2)))
+  (let ((end1 (end vector1 end1))
+        (end2 (end vector2 end2)))
     (multiple-value-bind (difference mismatch)
         (compare vector1 start1 end1 vector2 start2 end2)
       (when (and (not (minusp difference))
@@ -123,7 +124,7 @@ such octet."
 ;;; Comparing Code Points
 ;;;
 
-(declaim (ftype (function (octets vector:index octets vector:index)
+(declaim (ftype (function (octets index octets index)
                           boolean)
                 code-point= code-point≠ code-point< code-point> code-point≤ code-point≥))
 

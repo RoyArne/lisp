@@ -1,3 +1,4 @@
+;;;; This is "unicode/src/utf-8/encoding-and-decoding.lisp".
 
 (in-package #:unicode.utf-8)
 
@@ -84,11 +85,11 @@
           octet3 (setf octet3)
           octet4 (setf octet4))
          
-         (ftype (function (octets vector:index)
+         (ftype (function (octets index)
                           octet)
                 octet1 octet2 octet3 octet4)
          
-         (ftype (function (octet octets vector:index)
+         (ftype (function (octet octets index)
                           octet)
                 (setf octet1) (setf octet2) (setf octet3) (setf octet4)))
 
@@ -154,16 +155,16 @@
                           boolean)
                 1/1? 1/2? 1/3? 1/4? continuation?)
          
-         (ftype (function (octets vector:index)
+         (ftype (function (octets index)
                           code-point:code-point)
                 decode1 decode2 decode3 decode4)
          
-         (ftype (function (code-point:code-point octets vector:index)
+         (ftype (function (code-point:code-point octets index)
                           octet)
                 encode1 encode2 encode3 encode4)
          
          (ftype (function (code-point:code-point octets)
-                          vector:index)
+                          index)
                 push1 push2 push3 push4)
 
          (ftype (function (octet)
@@ -363,7 +364,7 @@
                           encoding-length)
                 %encoding-length)
          
-         (ftype (function (octets vector:index)
+         (ftype (function (octets index)
                           encoding-length)
                 encoding-length)
          
@@ -422,16 +423,16 @@ any initial octet."
 
 ;;; Decoding and Encoding Functions
 
-(declaim (ftype (function (octets vector:index)
+(declaim (ftype (function (octets index)
                           code-point:code-point)
                 decode-code-point)
          
-         (ftype (function (code-point:code-point octets vector:index)
-                          vector:index)
+         (ftype (function (code-point:code-point octets index)
+                          index)
                 encode-code-point)
          
          (ftype (function (code-point:code-point octets)
-                          vector:index)
+                          index)
                 push-code-point))
 
 (defun decode-code-point (vector start)
