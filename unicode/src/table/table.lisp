@@ -24,7 +24,8 @@
   (:export #:has-property?
            #:property-mapping-of
            #:code-point-mapping-of
-           #:string-mapping-of)
+           #:string-mapping-of
+           #:code-points-in-table)
 
   ;; "unicode/src/table/stream.lisp"
   (:export #:write-table #:read-table

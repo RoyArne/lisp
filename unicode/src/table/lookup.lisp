@@ -100,3 +100,24 @@
       (when index
         (aref (to-properties (string-map-to table) (utf-8:encoding-length octets start)) index)))))
       
+
+(declaim (ftype (function (buckets utf-8:encoding-length)
+                          list)
+                list-code-points-from-encoding-length)
+
+         (ftype (function ((or property-table property-map code-point-map string-map))
+                          list)
+                code-points-in-table))
+
+(defun list-code-points-from-encoding-lenght (buckets encoding-length)
+  (loop with bucket = (from-octets buckets encoding-length)
+        for i from 0 below (length bucket) by (* 2 encoding-length)
+        for start = (utf-8:decode-code-point bucket i)
+        for end = (utf-8:decode-code-point bucket (+ i encoding-length))
+        collect (if (= start end)
+                    start
+                    (code-point:make-range start end))))
+
+(defun code-points-in-table (table)
+  (apply 'append (loop for encoding-length from 1 upto 4
+                       collect (list-code-points-from-octets (table-from table) encoding-length))))
