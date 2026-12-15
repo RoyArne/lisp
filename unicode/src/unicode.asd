@@ -41,7 +41,8 @@
                               :depends-on ("stream")
                               :components ((:file "unicodedata")
                                            (:file "proplist")
-                                           (:file "hangulsyllabletype")))
+                                           (:file "hangulsyllabletype")
+                                           (:file "derivedcoreproperties")))
                              
                              (:file "common-lisp")))
 
