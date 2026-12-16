@@ -134,6 +134,11 @@
 (defun xid-continue? (octets start)
   (has-property? octets start *xid-continue*))
 
+(defun xid-continue ()
+  (code-points-in-table *xid-continue*))
+
 (defun xid-start? (octets start)
   (has-property? octets start *xid-start*))
 
+(defun xid-start ()
+  (code-points-in-table *xid-start*))

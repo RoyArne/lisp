@@ -152,8 +152,14 @@
 (defun pattern-syntax? (octets start)
   (has-property? octets start *pattern-syntax*))
 
+(defun pattern-syntax ()
+  (code-points-in-table *pattern-syntax*))
+
 (defun pattern-white-space? (octets start)
   (has-property? octets start *pattern-white-space*))
+
+(defun pattern-white-space ()
+  (code-points-in-table *pattern-white-space*))
 
 (defun prepended-concatenation-mark? (octets start)
   (has-property? octets start *prepended-concatenation-mark*))
