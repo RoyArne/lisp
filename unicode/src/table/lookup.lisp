@@ -120,4 +120,4 @@
 
 (defun code-points-in-table (table)
   (apply 'append (loop for encoding-length from 1 upto 4
-                       collect (list-code-points-from-octets (table-from table) encoding-length))))
+                       collect (list-code-points-from-encoding-lenght (table-from table) encoding-length))))
