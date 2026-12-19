@@ -21,14 +21,24 @@
            #:adjacent-ranges?)
   
   (:export #:in-unicode-range?
-           #:+unicode-range-start+ #:+unicode-range-end+)
+           #:+unicode-range-start+ #:+unicode-range-end+ #:*unicode-range*)
   
   (:export #:in-surrogate-range?
-           #:+surrogate-range-start+ #:+surrogate-range-end+))
+           #:+surrogate-range-start+ #:+surrogate-range-end+ #:*surrogate-range*)
+
+  (:export #:+line-feed+ #:+vertical-tabulation+ #:+form-feed+ #:+carriage-return+ #:+next-line+
+           #:+line-separator+ #:+paragraph-separator+ #:+left-to-right-mark+ #:+right-to-left-mark+
+           #:+horizontal-tabulation+ #:+space+)
+
+
+  (:export #:+quotation-mark+ #:+number-sign+ #:+apostrophe+ #:+left-parenthesis+ #:+right-parenthesis+
+           #:+comma+ #:+colon+ #:+semicolon+ #:+reverse-solidus+ #:+grave-accent+ #:+vertical-line+))
 
 (in-package #:unicode.code-point)
 
+;;; ============================================================================
 ;;; Code Point and Range Definitions
+;;; ============================================================================
 
 (deftype code-point ()
   "A 21-bit integer. 
@@ -80,6 +90,10 @@ CODE-POINT? function to check if a code point is really a code point."
 (defparameter *unicode-range* (make-range +unicode-range-start+ +unicode-range-end+))
 (defparameter *surrogate-range* (make-range +surrogate-range-start+ +surrogate-range-end+))
 
+
+;;; ============================================================================
+;;; Comparison Functions for Ranges and Code Points
+;;; ============================================================================
 
 (declaim (inline in-range? less-than-range? greater-than-range? overlapping-ranges? adjacent-ranges?)
          
@@ -169,3 +183,50 @@ CODE-POINT? function to check if a code point is really a code point."
   (declare (optimize (speed 3) (safety 0)))
   (and (typep object 'code-point)
        (in-unicode-range? object)))
+
+;;; ============================================================================
+;;; White Space Constants
+;;; ============================================================================
+;;;
+;;; The white space characters below are those listed in
+;;; (UAX31-R3a. Pattern_White_Space Characters)[https://www.unicode.org/reports/tr31/#R3a].
+
+(declaim (type code-point
+               +line-feed+ +vertical-tabulation+ +form-feed+ +carriage-return+ +next-line+
+               +line-separator+ +paragraph-separator+ +left-to-right-mark+ +right-to-left-mark+
+               +horizontal-tabulation+ +space+))
+
+(defconstant +line-feed+ #x000A)
+(defconstant +vertical-tabulation+ #x000B)
+(defconstant +form-feed+ #x000C)
+(defconstant +carriage-return+ #x000D)
+(defconstant +next-line+ #x0085)
+(defconstant +line-separator+ #x2028)
+(defconstant +paragraph-separator+ #x2029)
+(defconstant +left-to-right-mark+ #x200E)
+(defconstant +right-to-left-mark+ #x200F)
+(defconstant +horizontal-tabulation+ #x0009)
+(defconstant +space+ #x0020)
+
+;;; ============================================================================
+;;; Syntax Characters
+;;; ============================================================================
+;;;
+;;; The characters below are syntactically important, for example list
+;;; delimiters and escape characters.
+
+(declaim (type code-point
+               +quotation-mark+ +number-sign+ +apostrophe+ +left-parenthesis+ +right-parenthesis+
+               +comma+ +colon+ +semicolon+ +reverse-solidus+ +grave-accent+ +vertical-line+))
+
+(defconstant +quotation-mark+ #x0022)
+(defconstant +number-sign+ #x0023)
+(defconstant +apostrophe+ #x0027)
+(defconstant +left-parenthesis+ #x0028)
+(defconstant +right-parenthesis+ #x0029)
+(defconstant +comma+ #x002C)
+(defconstant +colon+ #x003A)
+(defconstant +semicolon+ #x003B)
+(defconstant +reverse-solidus+ #x005C)
+(defconstant +grave-accent+ #x0060)  
+(defconstant +vertical-line+ #x007C)
