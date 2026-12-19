@@ -258,9 +258,7 @@
   (< index (buffer-end (current-buffer octet-stream))))
 
 
-(declaim (type octet +linefeed+ +return+ +newline+)
-
-         (ftype (function (octet-stream)
+(declaim (ftype (function (octet-stream)
                           (values))
                 skip-cr-in-crlf-sequence!)
 
@@ -268,18 +266,15 @@
                           (values index boolean))
                 read-code-point))
 
-;;; We use +newline+ as our newline character.
+;;; We use code-point:+line-feed+ as our newline character.
 ;;;
-;;; We accept single +newline+ octets and +return+ +linefeed+ octet sequences
-;;; (CRLF) as our newlines. We do not convert CRLF sequences when they go into
-;;; the buffer, that happens when they are read.
+;;; We accept single code-point:+line-feed+ octets and
+;;; code-point:+carriage-return+ code-point:+line-feed+ octet sequences (CRLF)
+;;; as our newlines. We do not convert CRLF sequences when they go into the
+;;; buffer, that happens when they are read.
 ;;;
 ;;; There is no mechanism to allow multi-octet newline encodings. If one is
 ;;; added, both read-code-point and unread-code-point needs adjusting.
-
-(defconstant +linefeed+ 10)
-(defconstant +return+ 13)
-(defconstant +newline+ 10)
 
 (defun skip-cr-in-crlf-sequence! (octet-stream)
   ;; Returns true if the next two octets in octet-stream is a CRLF pair.
@@ -293,16 +288,19 @@
   ;;
   ;; Regardless of where the LF was found, our buffer index is set so that the
   ;; next code point is the LF.
-  (when (= +return+ (aref (buffer-octets (current-buffer octet-stream)) (buffer-index octet-stream)))
+  (when (= (the octet code-point:+carriage-return+)
+           (aref (buffer-octets (current-buffer octet-stream)) (buffer-index octet-stream)))
     (cond
       ((in-current-buffer? octet-stream (1+ (buffer-index octet-stream)))
-       (when (= +linefeed+ (aref (buffer-octets (current-buffer octet-stream)) (1+ (buffer-index octet-stream))))
+       (when (= (the octet code-point:+line-feed+)
+                (aref (buffer-octets (current-buffer octet-stream)) (1+ (buffer-index octet-stream))))
          (incf (buffer-index octet-stream))))
       (t
        (when (invalid-next-buffer? octet-stream)
          (fill-next-buffer! octet-stream))
        (unless (invalid-next-buffer? octet-stream)
-         (when (= +linefeed+ (aref (buffer-octets (next-buffer octet-stream)) 0))
+         (when (= (the octet code-point:+line-feed+)
+                  (aref (buffer-octets (next-buffer octet-stream)) 0))
            (use-next-buffer! octet-stream)))))))
 
 (defun read-code-point (octet-stream vector start)
